@@ -794,6 +794,9 @@ healthCheck:
 # so in-flight CONNECT tunnels aren't killed mid-stream on rollout/scale-down.
 terminationGracePeriodSeconds: ""
 
+# Deployment annotations (on the Deployment object; changing these does not restart pods)
+deploymentAnnotations: {}
+
 # Pod annotations
 podAnnotations: {}
 
