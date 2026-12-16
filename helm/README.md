@@ -93,6 +93,8 @@ registries:
 | `image.tag` | Image tag. Keep in sync with chart `appVersion`. Empty falls back to `appVersion`. | `"2.36.2"` |
 | `image.pullPolicy` | Image pull policy | `Always` |
 | `replicaCount` | Number of replicas (ignored if autoscaling enabled) | `1` |
+| `deploymentAnnotations` | Annotations on the Deployment object. Changing them does not restart pods | `{}` |
+| `podAnnotations` | Annotations on each pod. Changing them restarts pods | `{}` |
 | `socket.apiToken` | Socket API token | `""` |
 | `socket.existingSecret` | Use existing secret | `""` |
 | `socket.bearerToken` | Client auth gate token. When set, inbound requests must present `Authorization: Bearer <token>`. Empty disables the gate. | `""` |
