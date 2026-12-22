@@ -177,3 +177,11 @@ Chart-managed upstream-tokens Secret name
 {{- define "socket-firewall.upstreamTokensSecretName" -}}
 {{- include "socket-firewall.fullname" . }}-upstream-tokens
 {{- end }}
+
+{{/*
+Name of the dedicated metrics Service. The fullname is shortened first so the
+"-metrics" suffix still fits the 63-character DNS-1035 limit for Service names.
+*/}}
+{{- define "socket-firewall.metricsServiceName" -}}
+{{- printf "%s-metrics" (include "socket-firewall.fullname" . | trunc 55 | trimSuffix "-") }}
+{{- end }}

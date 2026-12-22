@@ -129,7 +129,7 @@ Test the health endpoint:
 ## Metrics
 
 Prometheus metrics are exposed in-cluster on the ClusterIP Service
-{{ include "socket-firewall.fullname" . }}-metrics, port {{ .Values.metrics.port }}, at /metrics (plain HTTP, no auth).
+{{ include "socket-firewall.metricsServiceName" . }}, port {{ .Values.metrics.port }}, at /metrics (plain HTTP, no auth).
 {{- if .Values.metrics.serviceMonitor.enabled }}
 A ServiceMonitor was created; Prometheus Operator will scrape it automatically.
 {{- else }}
