@@ -1,0 +1,19 @@
+{{- if eq (include "socket-firewall.metricsExposed" .) "true" }}
+{{- /* Always ClusterIP: /metrics has no auth, so it must never ride service.type LoadBalancer/NodePort. */}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "socket-firewall.fullname" . }}-metrics
+  labels:
+    {{- include "socket-firewall.labels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.metrics.port }}
+      targetPort: metrics
+      protocol: TCP
+      name: metrics
+  selector:
+    {{- include "socket-firewall.selectorLabels" . | nindent 4 }}
+{{- end }}
