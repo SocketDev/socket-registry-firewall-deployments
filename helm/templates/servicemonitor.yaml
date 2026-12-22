@@ -13,6 +13,7 @@ spec:
   selector:
     matchLabels:
       {{- include "socket-firewall.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: metrics
   namespaceSelector:
     matchNames:
       - {{ .Release.Namespace }}

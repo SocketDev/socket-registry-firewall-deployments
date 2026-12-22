@@ -22,17 +22,12 @@ spec:
       targetPort: {{ if .Values.service.httpsTargetPort }}{{ .Values.service.httpsTargetPort }}{{ else }}https{{ end }}
       protocol: TCP
       name: https
-    {{- if .Values.forwardProxy.enabled }}
+    {{- /* An externally reachable 3128 would skip forwardProxy.service.loadBalancerSourceRanges. */}}
+    {{- if and .Values.forwardProxy.enabled (not .Values.forwardProxy.service.enabled) (eq .Values.service.type "ClusterIP") }}
     - port: {{ .Values.forwardProxy.port }}
       targetPort: forward-proxy
       protocol: TCP
       name: forward-proxy
-    {{- end }}
-    {{- if eq (include "socket-firewall.metricsExposed" .) "true" }}
-    - port: {{ .Values.metrics.port }}
-      targetPort: metrics
-      name: metrics
-      protocol: TCP
     {{- end }}
   selector:
     {{- include "socket-firewall.selectorLabels" . | nindent 4 }}

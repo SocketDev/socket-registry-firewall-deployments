@@ -664,7 +664,9 @@ extraConfig: {}
 # reachable only in-cluster via the ClusterIP Service; restrict further with
 # a NetworkPolicy if required.
 metrics:
-  # Expose the metrics port on the container and Service so it can be scraped.
+  # Expose the metrics port on the container and on a dedicated ClusterIP
+  # Service (<fullname>-metrics) so it can be scraped. Never added to the main
+  # Service, whatever service.type is.
   enabled: true
   # Minimum firewall image version that serves the /metrics endpoint. The
   # metrics port/annotations/ServiceMonitor are only rendered when the resolved

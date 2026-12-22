@@ -175,7 +175,7 @@ registries:
 | `forwardProxy.service.externalTrafficPolicy` | `Cluster` or `Local` (NodePort/LoadBalancer only); use `Local` to preserve client source IPs for the per-source-IP tunnel cap and logs | `""` |
 | `forwardProxy.service.loadBalancerSourceRanges` | CIDRs allowed to reach the CONNECT listener (your CASB egress) | `[]` |
 | **Metrics & Monitoring** | _Prometheus metrics — see [section below](#metrics--monitoring)_ | |
-| `metrics.enabled` | Expose the `/metrics` port on the container and Service | `true` |
+| `metrics.enabled` | Expose the `/metrics` port on the container and a dedicated ClusterIP Service (`<fullname>-metrics`) | `true` |
 | `metrics.minImageVersion` | Minimum firewall image version (semver) that serves `/metrics`; older tags are auto-suppressed, non-semver tags (`latest`, digests) are assumed new enough | `"1.1.343"` |
 | `metrics.port` | Port the firewall's metrics listener binds to (fixed at 9145 in the image) | `9145` |
 | `metrics.podAnnotations` | Add `prometheus.io/{scrape,port,path}` pod annotations for annotation-based discovery | `false` |
@@ -557,6 +557,11 @@ Because `CONNECT` is a raw TCP tunnel, it cannot pass through a Layer-7 Ingress
 `forwardProxy.service.enabled=true`, which creates a dedicated Service for the
 CONNECT port. Your existing Ingress/Service keeps serving normal HTTPS traffic.
 
+The main Service carries the CONNECT port only when `service.type` is
+`ClusterIP` and `forwardProxy.service.enabled` is `false`, for in-cluster use.
+Otherwise the CONNECT port is reachable only through the dedicated Service, so
+`forwardProxy.service.loadBalancerSourceRanges` always applies to it.
+
 ```yaml
 forwardProxy:
   enabled: true
@@ -759,8 +764,10 @@ healthCheck:
 
 The firewall exposes Prometheus metrics in text exposition format on a dedicated
 plain-HTTP listener on port `9145` at `/metrics`. The listener is always on in the
-image and the chart exposes it by default (`metrics.enabled: true`) as a `metrics`
-port on the ClusterIP Service, so it is reachable in-cluster without extra config.
+image and the chart exposes it by default (`metrics.enabled: true`) on a dedicated
+ClusterIP Service, `<fullname>-metrics`, so it is reachable in-cluster without extra
+config. The main Service never carries the metrics port, so `service.type:
+LoadBalancer` or `NodePort` does not expose it.
 
 **Image-version gate:** the `/metrics` endpoint only exists in firewall image
 `1.1.343` or later. The chart auto-suppresses the metrics port, pod annotations,
@@ -794,8 +801,18 @@ Use this *or* the ServiceMonitor, not both.
 
 > **Security:** the `/metrics` endpoint has no built-in authentication — access
 > control is deferred to the network layer. It is only reachable in-cluster via the
-> ClusterIP Service; restrict access further with a NetworkPolicy if required, and
-> do not expose port `9145` through an Ingress or LoadBalancer.
+> `<fullname>-metrics` ClusterIP Service; restrict access further with a NetworkPolicy
+> if required, and do not expose port `9145` through an Ingress or LoadBalancer.
+
+**Upgrading from 0.12.19 or earlier:** older charts added port `9145` (metrics,
+no auth) to the main Service, and port `3128` (CONNECT) too when
+`forwardProxy.enabled` was set. With `service.type: LoadBalancer` or `NodePort`,
+both were reachable from outside the cluster, and `3128` skipped
+`forwardProxy.service.loadBalancerSourceRanges`. If you run the main Service as a
+LoadBalancer or NodePort, upgrade to 0.12.20 or later. Metrics now live on the
+`<fullname>-metrics` Service, and the bundled ServiceMonitor follows it. If you
+scrape `<fullname>:9145` directly or with your own ServiceMonitor, point it at
+`<fullname>-metrics:9145` instead.
 
 To turn metrics off entirely (drops the container/Service port and any ServiceMonitor):
 
